@@ -104,6 +104,7 @@ export function IncomeGroup({
         />
         <IncomeCategoryList
           categories={categories}
+          allCategories={categoryGroup.categories ?? []}
           month={month}
           onEditCategory={onEditCategory}
           onBudgetAction={onBudgetAction}

@@ -22,12 +22,18 @@ type UseCategoryBudgetValuesResult = {
   isLoaded: boolean;
 };
 
-const fields = ['budgeted', 'balance', 'goal', 'longGoal'] as const;
+const fields = [
+  'budgeted',
+  'balance',
+  'goal',
+  'longGoal',
+  'carryover',
+] as const;
 const emptyValues: ReadonlyMap<CategoryEntity['id'], CategoryBudgetValues> =
   new Map();
 
 /**
- * Live budgeted, balance and goal values of the given categories for one
+ * Live budgeted, balance, goal and rollover values of the given categories for one
  * month, keyed by category id. A category is missing until its cells load.
  */
 export function useCategoryBudgetValues({
@@ -60,6 +66,7 @@ export function useCategoryBudgetValues({
       balance: budget.catBalance,
       goal: budget.catGoal,
       longGoal: budget.catLongGoal,
+      carryover: budget.catCarryover,
     };
     const ids = categoryIdsKey.split(',');
     // A read can answer after its month is left; it must not overwrite the
@@ -75,7 +82,12 @@ export function useCategoryBudgetValues({
           if (!isActive) {
             return;
           }
-          const value = typeof result.value === 'number' ? result.value : null;
+          const value =
+            field === 'carryover'
+              ? Boolean(result.value)
+              : typeof result.value === 'number'
+                ? result.value
+                : null;
           reported.add(`${categoryId}:${field}`);
           const isLoaded = reported.size === cellCount;
 
@@ -92,6 +104,7 @@ export function useCategoryBudgetValues({
               balance: null,
               goal: null,
               longGoal: null,
+              carryover: false,
               ...current,
               [field]: value,
             });

@@ -340,6 +340,7 @@ export function BudgetTable(props: BudgetTableProps) {
               <BudgetCategories
                 categoryGroups={categoryGroups}
                 filteredCategoryIds={filteredCategoryIds}
+                addedGroupIds={categoryFilter.addedGroupIds}
                 isFilterLoading={categoryFilter.isLoading}
                 editingCell={editing}
                 onEditMonth={onEditMonth}

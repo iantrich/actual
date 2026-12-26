@@ -45,14 +45,14 @@ function wrapper({ children }: { children: ReactNode }) {
 
 function renderFilter() {
   return renderHook(
-    () =>
+    (props: { categoryGroups: CategoryGroupEntity[] }) =>
       useBudgetCategoryFilter({
         type: 'envelope',
         month: '2026-12',
-        categoryGroups,
         showHiddenCategories: false,
+        ...props,
       }),
-    { wrapper },
+    { wrapper, initialProps: { categoryGroups } },
   );
 }
 
@@ -99,5 +99,56 @@ describe('useBudgetCategoryFilter', () => {
     // Opening the menu does not filter the budget
     expect(result.current.filteredCategoryIds).toBeNull();
     expect(result.current.isLoading).toBe(false);
+  });
+
+  it('keeps a group and category added while filtering on screen', async () => {
+    const { result, rerender } = renderFilter();
+    act(() => result.current.setFilter('overspent'));
+    await waitFor(() =>
+      expect(result.current.filteredCategoryIds).toEqual(new Set(['fun'])),
+    );
+    expect(result.current.addedGroupIds.size).toBe(0);
+
+    rerender({
+      categoryGroups: [
+        {
+          ...categoryGroups[0],
+          categories: [
+            ...categoryGroups[0].categories,
+            { id: 'pets', name: 'Pets', group: 'expenses' },
+          ],
+        },
+        { id: 'travel', name: 'Travel', categories: [] },
+      ],
+    });
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.filteredCategoryIds).toEqual(
+      new Set(['fun', 'pets']),
+    );
+    expect(result.current.addedGroupIds).toEqual(new Set(['travel']));
+    // They are shown, but do not match
+    expect(result.current.count).toBe(1);
+
+    // Applying another filter starts afresh
+    act(() => result.current.setFilter('available'));
+    await waitFor(() =>
+      expect(result.current.filteredCategoryIds).toEqual(new Set(['food'])),
+    );
+    expect(result.current.addedGroupIds.size).toBe(0);
+  });
+
+  it('does not mistake categories that load late for added ones', async () => {
+    const { result, rerender } = renderFilter();
+    rerender({ categoryGroups: [] });
+    act(() => result.current.setFilter('overspent'));
+    await act(() => Promise.resolve());
+
+    rerender({ categoryGroups });
+
+    await waitFor(() =>
+      expect(result.current.filteredCategoryIds).toEqual(new Set(['fun'])),
+    );
+    expect(result.current.addedGroupIds.size).toBe(0);
   });
 });

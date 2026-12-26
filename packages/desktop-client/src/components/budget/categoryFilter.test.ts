@@ -15,6 +15,7 @@ function values(
     balance: 0,
     goal: null,
     longGoal: null,
+    carryover: false,
     ...overrides,
   };
 }
@@ -65,6 +66,15 @@ describe('matchesCategoryFilter', () => {
           false,
         );
       }
+    });
+
+    it('does not match overspending that rolls over', () => {
+      expect(
+        matchesCategoryFilter(
+          'overspent',
+          values({ balance: -500, carryover: true }),
+        ),
+      ).toBe(false);
     });
 
     it('does not need a goal', () => {

@@ -66,7 +66,7 @@ describe('useCategoryBudgetValues', () => {
       { wrapper },
     );
 
-    await waitFor(() => expect(getCell).toHaveBeenCalledTimes(8));
+    await waitFor(() => expect(getCell).toHaveBeenCalledTimes(10));
     expect(result.current.isLoaded).toBe(false);
     expect(result.current.values.size).toBe(0);
 
@@ -78,12 +78,14 @@ describe('useCategoryBudgetValues', () => {
       balance: 12000,
       goal: 50000,
       longGoal: null,
+      carryover: false,
     });
     expect(result.current.values.get('rent')).toEqual({
       budgeted: 150000,
       balance: 0,
       goal: null,
       longGoal: null,
+      carryover: false,
     });
   });
 

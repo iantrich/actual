@@ -32,6 +32,8 @@ export type UseBudgetCategoryFilterResult = {
   setFilter: (filter: BudgetCategoryFilter) => void;
   /** The categories to show; null shows every category. */
   filteredCategoryIds: ReadonlySet<CategoryEntity['id']> | null;
+  /** Groups added since the filter was applied, shown even without a match. */
+  addedGroupIds: ReadonlySet<CategoryGroupEntity['id']>;
   /** How many categories match right now, not counting kept rows. */
   count: number;
   /** The filter's values are still loading, so nothing is known to match. */
@@ -110,8 +112,11 @@ export function useBudgetCategoryFilter({
   const [shown, setShown] = useState<{
     key: string;
     ids: ReadonlySet<CategoryEntity['id']>;
+    /** Every group and category there was when the filter was applied. */
+    knownIds: ReadonlySet<string>;
   } | null>(null);
-  const previousShownIds = shown?.key === shownKey ? shown.ids : null;
+  const currentShown = shown?.key === shownKey ? shown : null;
+  const previousShownIds = currentShown?.ids ?? null;
   const nextShownIds = matchingCategoryIds
     ? keepShownCategories(previousShownIds, matchingCategoryIds)
     : previousShownIds;
@@ -120,12 +125,39 @@ export function useBudgetCategoryFilter({
     // Forget the kept rows once the filter or month changes, even while the
     // new month loads, so coming back to a month starts afresh
     setShown(null);
-  } else if (nextShownIds && nextShownIds !== previousShownIds) {
-    setShown({ key: shownKey, ids: nextShownIds });
+  } else if (
+    nextShownIds &&
+    nextShownIds !== previousShownIds &&
+    // Before the categories load, everything would later look newly added
+    categoryGroups.length > 0
+  ) {
+    setShown({
+      key: shownKey,
+      ids: nextShownIds,
+      knownIds:
+        currentShown?.knownIds ??
+        new Set(
+          categoryGroups.flatMap(group => [
+            group.id,
+            ...(group.categories ?? []).map(category => category.id),
+          ]),
+        ),
+    });
   }
 
+  // Something just created would otherwise vanish as soon as it is saved
+  const isAdded = ({ id }: { id: string }) =>
+    currentShown != null && !currentShown.knownIds.has(id);
+  const addedGroupIds = new Set(
+    categoryGroups.filter(isAdded).map(group => group.id),
+  );
+  const addedCategoryIds = categoryGroups
+    .flatMap(group => group.categories ?? [])
+    .filter(isAdded)
+    .map(category => category.id);
+
   const filteredCategoryIds = isFiltering
-    ? (nextShownIds ?? new Set<CategoryEntity['id']>())
+    ? new Set([...(nextShownIds ?? []), ...addedCategoryIds])
     : null;
 
   return {
@@ -133,6 +165,7 @@ export function useBudgetCategoryFilter({
     filters,
     setFilter,
     filteredCategoryIds,
+    addedGroupIds,
     count:
       matchingCategoryIds?.size ??
       filteredCategoryIds?.size ??

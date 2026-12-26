@@ -45,6 +45,8 @@ type BudgetCategoriesProps = {
   categoryGroups: CategoryGroupEntity[];
   /** Only these categories are shown; null shows every category. */
   filteredCategoryIds: ReadonlySet<CategoryEntity['id']> | null;
+  /** Groups added while filtering, shown even without a match. */
+  addedGroupIds: ReadonlySet<CategoryGroupEntity['id']>;
   /** The filter's values are still loading, so an empty result means nothing yet. */
   isFilterLoading?: boolean;
   editingCell: { id: string; cell: string } | null;
@@ -69,6 +71,7 @@ export const BudgetCategories = memo<BudgetCategoriesProps>(
   ({
     categoryGroups,
     filteredCategoryIds,
+    addedGroupIds,
     isFilterLoading = false,
     editingCell,
     onBudgetAction,
@@ -118,6 +121,7 @@ export const BudgetCategories = memo<BudgetCategoriesProps>(
           if (
             filteredCategoryIds &&
             !groupCategories?.length &&
+            !addedGroupIds.has(group.id) &&
             newCategoryForGroup !== group.id
           ) {
             return [];
@@ -188,6 +192,7 @@ export const BudgetCategories = memo<BudgetCategoriesProps>(
     }, [
       categoryGroups,
       filteredCategoryIds,
+      addedGroupIds,
       collapsedGroupIds,
       newCategoryForGroup,
       isAddingGroup,

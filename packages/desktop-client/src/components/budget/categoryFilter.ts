@@ -63,6 +63,8 @@ export type CategoryBudgetValues = {
   balance: number | null;
   goal: number | null;
   longGoal: number | null;
+  /** Whether a negative balance rolls over to the next month. */
+  carryover: boolean;
 };
 
 /**
@@ -71,7 +73,8 @@ export type CategoryBudgetValues = {
  * - underbudgeted: it has a goal and is funded below it
  * - overbudgeted: it has a goal and is funded above it
  * - available: its balance is positive
- * - overspent: its balance is negative
+ * - overspent: its balance is negative and does not roll over, as in the
+ *   mobile overspent banner
  *
  * Income categories never match available or overspent: their rows show the
  * amount received, not a balance to spend. (A tracking budget's income
@@ -103,7 +106,7 @@ export function matchesCategoryFilter(
     return balance > 0;
   }
   if (filter === 'overspent') {
-    return balance < 0;
+    return balance < 0 && !values.carryover;
   }
 
   if (values.goal == null) {

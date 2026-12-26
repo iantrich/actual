@@ -18,6 +18,8 @@ import {
 
 type ExpenseGroupListProps = {
   categoryGroups: CategoryGroupEntity[];
+  /** Every expense group, listed or not, to work out drop positions. */
+  allCategoryGroups: CategoryGroupEntity[];
   show3Columns: boolean;
   showBudgetedColumn: boolean;
   month: string;
@@ -33,6 +35,7 @@ type ExpenseGroupListProps = {
 
 export function ExpenseGroupList({
   categoryGroups,
+  allCategoryGroups,
   show3Columns,
   showBudgetedColumn,
   month,
@@ -110,7 +113,7 @@ export function ExpenseGroupList({
           targetId: targetGroupId,
         });
       } else if (e.target.dropPosition === 'after') {
-        const targetGroupIndex = categoryGroups.findIndex(
+        const targetGroupIndex = allCategoryGroups.findIndex(
           c => c.id === targetGroupId,
         );
 
@@ -120,7 +123,7 @@ export function ExpenseGroupList({
           );
         }
 
-        const nextToTargetCategory = categoryGroups[targetGroupIndex + 1];
+        const nextToTargetCategory = allCategoryGroups[targetGroupIndex + 1];
 
         moveCategoryGroup.mutate({
           id: groupToMove.id,
